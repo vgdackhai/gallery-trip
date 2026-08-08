@@ -1,4 +1,5 @@
 import { Image as ImageIcon } from "@phosphor-icons/react";
+import { memo } from "react";
 import { toDirectImageUrl } from "../data/driveUrl";
 
 type Shape = "rect" | "rounded" | "circle" | "pill";
@@ -34,7 +35,7 @@ function radiusFor(shape: Shape, radius: number): string {
  * Shows the image when a url is present, otherwise a centered placeholder
  * glyph on a surface-toned tile. Fills its (sized) container.
  */
-export default function PhotoTile({
+function PhotoTile({
   url,
   caption = "",
   iconSize = 22,
@@ -57,6 +58,8 @@ export default function PhotoTile({
           alt={caption}
           className="h-full w-full object-cover"
           draggable={false}
+          loading="lazy"
+          decoding="async"
         />
       ) : (
         <ImageIcon size={iconSize} className="text-neutral-500" weight="regular" />
@@ -64,3 +67,7 @@ export default function PhotoTile({
     </div>
   );
 }
+
+// Props are primitives, so memo skips re-render when the parent re-renders
+// (e.g. opening the lightbox or switching tabs) but this tile's props are unchanged.
+export default memo(PhotoTile);

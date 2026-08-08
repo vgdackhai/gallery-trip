@@ -14,7 +14,7 @@ import {
 } from "@phosphor-icons/react";
 import { AnimatePresence, motion, type Variants } from "motion/react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toDirectImageUrl } from "../data/driveUrl";
 import type { Photo, Trip } from "../data/types";
 import { fetchPhotos, fetchTrips } from "../lib/api";
@@ -102,26 +102,33 @@ export default function TripTimeline({
     };
   }, []);
 
-  const openLightbox = (title: string, list: Photo[], index: number) => {
-    setDir(0);
-    setLightbox({ title, photos: list, index });
-  };
-  const goPrev = () => {
+  // Stable handlers so memoized derived lists (and the keyboard effect) don't
+  // churn on unrelated re-renders.
+  const openLightbox = useCallback(
+    (title: string, list: Photo[], index: number) => {
+      setDir(0);
+      setLightbox({ title, photos: list, index });
+    },
+    [],
+  );
+  const goPrev = useCallback(() => {
     setDir(-1);
     setLightbox((s) =>
       s ? { ...s, index: (s.index - 1 + s.photos.length) % s.photos.length } : s,
     );
-  };
-  const goNext = () => {
+  }, []);
+  const goNext = useCallback(() => {
     setDir(1);
     setLightbox((s) =>
       s ? { ...s, index: (s.index + 1) % s.photos.length } : s,
     );
-  };
+  }, []);
 
-  // Keyboard controls + scroll lock while the lightbox is open.
+  // Keyboard controls + scroll lock — re-subscribe only when the lightbox
+  // opens/closes, not on every photo navigation.
+  const lightboxOpen = lightbox !== null;
   useEffect(() => {
-    if (!lightbox) return;
+    if (!lightboxOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setLightbox(null);
       else if (e.key === "ArrowLeft") goPrev();
@@ -134,8 +141,7 @@ export default function TripTimeline({
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = prevOverflow;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lightbox]);
+  }, [lightboxOpen, goPrev, goNext]);
 
   const years = useMemo(
     () => [...new Set(allTrips.map((t) => t.year))].sort((a, b) => b - a),
@@ -157,29 +163,45 @@ export default function TripTimeline({
     [allTrips, yearFilter, locationFilter],
   );
 
-  const trips = filtered.map((trip, i) => {
-    const tripPhotos = photos.filter((p) => p.tripId === trip.id);
-    const showCount = Math.min(photosPerPreview, tripPhotos.length);
-    const previewPhotos = tripPhotos.slice(0, showCount).map((p, idx) => {
-      const isLast = idx === showCount - 1;
-      const isMore = isLast && tripPhotos.length > showCount;
-      return {
-        ...p,
-        isMore,
-        moreCount: tripPhotos.length - showCount,
-        onOpen: () => openLightbox(trip.title, tripPhotos, idx),
-      };
-    });
-    return {
-      ...trip,
-      photoCount: tripPhotos.length,
-      previewPhotos,
-      lineGradient:
-        i === filtered.length - 1
-          ? "linear-gradient(to bottom, var(--color-neutral-600), transparent)"
-          : "var(--color-neutral-600)",
-    };
-  });
+  // Group photos by trip once (O(n)) instead of filtering the whole array per trip.
+  const photosByTrip = useMemo(() => {
+    const m = new Map<string, Photo[]>();
+    for (const p of photos) {
+      if (!p.tripId) continue;
+      const arr = m.get(p.tripId);
+      if (arr) arr.push(p);
+      else m.set(p.tripId, [p]);
+    }
+    return m;
+  }, [photos]);
+
+  const trips = useMemo(
+    () =>
+      filtered.map((trip, i) => {
+        const tripPhotos = photosByTrip.get(trip.id) ?? [];
+        const showCount = Math.min(photosPerPreview, tripPhotos.length);
+        const previewPhotos = tripPhotos.slice(0, showCount).map((p, idx) => {
+          const isLast = idx === showCount - 1;
+          const isMore = isLast && tripPhotos.length > showCount;
+          return {
+            ...p,
+            isMore,
+            moreCount: tripPhotos.length - showCount,
+            onOpen: () => openLightbox(trip.title, tripPhotos, idx),
+          };
+        });
+        return {
+          ...trip,
+          photoCount: tripPhotos.length,
+          previewPhotos,
+          lineGradient:
+            i === filtered.length - 1
+              ? "linear-gradient(to bottom, var(--color-neutral-600), transparent)"
+              : "var(--color-neutral-600)",
+        };
+      }),
+    [filtered, photosByTrip, photosPerPreview, openLightbox],
+  );
 
   const totalPhotoCount = photos.length;
   const tripCount = allTrips.length;
@@ -194,26 +216,38 @@ export default function TripTimeline({
     () => [...new Set(photos.flatMap((p) => p.tags || []))].sort(),
     [photos],
   );
-  const galleryChips = ["all", ...allTags].map((tag) => ({
-    key: tag,
-    label: tag === "all" ? "All" : tag,
-    active: galleryTag === tag,
-    onClick: () => setGalleryTag(tag),
-  }));
-
-  const filteredGalleryPhotos = photos.filter(
-    (p) => galleryTag === "all" || (p.tags || []).includes(galleryTag),
+  const galleryChips = useMemo(
+    () =>
+      ["all", ...allTags].map((tag) => ({
+        key: tag,
+        label: tag === "all" ? "All" : tag,
+        active: galleryTag === tag,
+        onClick: () => setGalleryTag(tag),
+      })),
+    [allTags, galleryTag],
   );
-  const galleryItems = filteredGalleryPhotos.map((p, idx) => ({
-    ...p,
-    ratio: RATIOS[idx % RATIOS.length],
-    onOpen: () =>
-      openLightbox(
-        p.tags && p.tags[0] ? p.tags[0] : "Photo",
-        filteredGalleryPhotos,
-        idx,
+
+  const filteredGalleryPhotos = useMemo(
+    () =>
+      photos.filter(
+        (p) => galleryTag === "all" || (p.tags || []).includes(galleryTag),
       ),
-  }));
+    [photos, galleryTag],
+  );
+  const galleryItems = useMemo(
+    () =>
+      filteredGalleryPhotos.map((p, idx) => ({
+        ...p,
+        ratio: RATIOS[idx % RATIOS.length],
+        onOpen: () =>
+          openLightbox(
+            p.tags && p.tags[0] ? p.tags[0] : "Photo",
+            filteredGalleryPhotos,
+            idx,
+          ),
+      })),
+    [filteredGalleryPhotos, openLightbox],
+  );
   const galleryEmpty = photos.length > 0 && filteredGalleryPhotos.length === 0;
 
   const lbPhoto = lightbox ? lightbox.photos[lightbox.index] : null;
@@ -590,6 +624,7 @@ export default function TripTimeline({
                       <img
                         src={toDirectImageUrl(lbPhoto.url)}
                         alt={lbPhoto.caption}
+                        decoding="async"
                         className="max-h-[calc(100vh-160px)] max-w-full rounded-sm object-contain shadow-lg"
                       />
                     ) : (

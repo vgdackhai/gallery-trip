@@ -71,6 +71,39 @@ const slide: Variants = {
   exit: (d: number) => ({ x: d > 0 ? -90 : 90, opacity: 0 }),
 };
 
+/** Placeholder rows that mirror the trip-row layout while data loads. */
+function TimelineSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <div className="flex animate-pulse flex-col" aria-hidden="true">
+      {Array.from({ length: rows }).map((_, r) => (
+        <div key={r} className="flex gap-3 sm:gap-6">
+          {/* marker */}
+          <div className="flex w-[16px] shrink-0 flex-col items-center sm:w-[24px]">
+            <div className="mt-[6px] h-[11px] w-[11px] shrink-0 rounded-full bg-neutral-700" />
+            <div className="mt-2 w-px flex-1 bg-neutral-800" />
+          </div>
+          {/* card */}
+          <div className="mb-8 flex-1 rounded-md bg-surface p-4 shadow-sm sm:p-6">
+            <div className="mb-2 flex items-center gap-2">
+              <div className="h-[18px] w-[52px] rounded-[6px] bg-neutral-800" />
+              <div className="h-[18px] w-[76px] rounded-[6px] bg-neutral-800" />
+            </div>
+            <div className="h-[22px] w-1/2 rounded bg-neutral-800" />
+            <div className="mt-2 h-[12px] w-2/5 rounded bg-neutral-800" />
+            <div className="mt-3 h-[12px] w-[90%] rounded bg-neutral-800" />
+            <div className="mt-2 h-[12px] w-3/4 rounded bg-neutral-800" />
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="aspect-square rounded-sm bg-neutral-800" />
+              ))}
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function TripTimeline({
   photosPerPreview = 4,
 }: TripTimelineProps) {
@@ -369,11 +402,7 @@ export default function TripTimeline({
                 Every trip, every moment, in order.
               </p>
 
-              {!loaded && (
-                <div className="rounded-md bg-surface p-8 text-center text-neutral-300">
-                  Loading…
-                </div>
-              )}
+              {!loaded && <TimelineSkeleton />}
 
               {noResults && (
                 <div className="rounded-md bg-surface p-8 text-center text-neutral-300">

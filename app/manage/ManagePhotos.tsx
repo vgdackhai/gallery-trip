@@ -247,7 +247,7 @@ export default function ManagePhotos() {
   return (
     <div className="min-h-screen bg-bg text-text font-body">
       {/* — top nav — */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:flex-nowrap sm:py-0 wide:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:flex-nowrap sm:py-0 lg:px-8">
         <div className="flex items-center gap-3 font-heading text-[18px] font-medium">
           <Gear size={20} className="text-accent-300" />
           <span>Manage Photos</span>
@@ -260,7 +260,7 @@ export default function ManagePhotos() {
         </Link>
       </div>
 
-      <div className="w-full px-4 py-6 wide:p-8">
+      <div className="w-full px-4 py-6 lg:p-8">
         {/* — tab switch — */}
         <div className="mb-6 flex gap-2">
           <motion.button
@@ -304,7 +304,7 @@ export default function ManagePhotos() {
 
               {/* — trip table — */}
               <div className="mb-8 overflow-x-auto rounded-md bg-surface shadow-sm">
-                <table className="w-full min-w-[820px] text-[12px] wide:text-[14px]">
+                <table className="w-full min-w-[820px] text-[12px] lg:text-[14px]">
                   <thead>
                     <tr className="border-b border-divider">
                       <th className={`min-w-[160px] ${TH}`}>Title</th>
@@ -480,7 +480,7 @@ export default function ManagePhotos() {
 
               {/* — photo table — */}
               <div className="overflow-x-auto rounded-md bg-surface shadow-sm">
-                <table className="w-full min-w-[820px] text-[12px] wide:text-[14px]">
+                <table className="w-full min-w-[820px] text-[12px] lg:text-[14px]">
                   <thead>
                     <tr className="border-b border-divider">
                       <th className="w-[60px] px-2 py-2" />

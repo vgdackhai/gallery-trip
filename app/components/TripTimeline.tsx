@@ -233,7 +233,7 @@ export default function TripTimeline({
   return (
     <div className="min-h-screen bg-bg text-text font-body">
       {/* — top nav — */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:flex-nowrap sm:py-0 wide:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:flex-nowrap sm:py-0 lg:px-8">
         <div className="flex items-center gap-3 font-heading text-[18px] font-medium">
           <Compass size={20} className="text-accent-300" />
           <span>My Journeys</span>
@@ -254,7 +254,7 @@ export default function TripTimeline({
         </div>
       </div>
 
-      <div className="w-full px-4 py-6 wide:p-8">
+      <div className="w-full px-4 py-6 lg:p-8">
         {/* — tab switch — */}
         <div className="mb-6 flex gap-2">
           <motion.button
@@ -404,7 +404,7 @@ export default function TripTimeline({
                           {trip.description}
                         </p>
 
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 wide:grid-cols-4">
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
                           {trip.previewPhotos.map((photo) => (
                             <div
                               key={photo.id}
@@ -481,7 +481,7 @@ export default function TripTimeline({
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={galleryTag}
-                    className="columns-2 gap-3 sm:columns-3 wide:columns-5"
+                    className="columns-2 gap-3 sm:columns-3 md:columns-4 lg:columns-5 xl:columns-6 2xl:columns-7"
                     variants={listContainer}
                     initial="hidden"
                     animate="show"
